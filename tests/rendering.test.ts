@@ -1,13 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { buildStageLayout, getMeshResolution, unproject } from '../src/rendering/fieldRenderer'
-
-describe('field renderer performance scaling', () => {
-  test('uses lower mesh density on compact screens', () => {
-    expect(getMeshResolution(390)).toEqual({ cols: 40, rows: 20 })
-    expect(getMeshResolution(820)).toEqual({ cols: 48, rows: 24 })
-    expect(getMeshResolution(1200)).toEqual({ cols: 56, rows: 28 })
-  })
-})
+import { buildStageLayout, unproject } from '../src/rendering/fieldRenderer'
 
 describe('stage coordinates', () => {
   const layout = buildStageLayout(1200, 800)

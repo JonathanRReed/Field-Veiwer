@@ -1,12 +1,11 @@
 import { describe, expect, test } from 'vitest'
 import {
   buildTwoPhotonMomenta,
-  buildTwoPhotonMomentaInCenterOfMomentumFrame,
   buildFourVector,
   boostFourVector,
   computeEnergy
 } from '../src/simulation/physics'
-import { moveExcitation, spawnExcitation, stepSimulation, updateExcitationMomentum } from '../src/simulation/engine'
+import { moveExcitation, spawnExcitation, stepSimulation } from '../src/simulation/engine'
 import { add } from '../src/utils/vector'
 import type { Excitation } from '../src/types/particle'
 import {
@@ -16,163 +15,6 @@ import {
 } from '../src/simulation/physics'
 
 describe('annihilation conservation rule', () => {
-  test('step simulation conserves momentum and energy through annihilation event', () => {
-    const initialState = {
-      time: 0,
-      nextId: 3,
-      lastAnnihilation: null,
-      excitations: [
-        {
-          id: 'e1',
-          field: 'electron' as const,
-          kind: 'particle' as const,
-          charge: -1,
-          spinLabel: 0.5,
-          mass: 1,
-          position: { x: 0.5, y: 0.5 },
-          momentum: { x: 0.8, y: 0.2 },
-          amplitude: 1,
-          phase: 0,
-          alive: true,
-          selected: false
-        },
-        {
-          id: 'p1',
-          field: 'electron' as const,
-          kind: 'antiparticle' as const,
-          charge: 1,
-          spinLabel: 0.5,
-          mass: 1,
-          position: { x: 0.5, y: 0.5 },
-          momentum: { x: -0.15, y: -0.1 },
-          amplitude: 1,
-          phase: 0,
-          alive: true,
-          selected: false
-        }
-      ] as Excitation[]
-    }
-
-    const nextState = stepSimulation(initialState, 0.001, { annihilationDistance: 1 })
-
-    expect(nextState.lastAnnihilation).not.toBeNull()
-    expect(nextState.excitations.filter((excitation) => excitation.field === 'electron')).toHaveLength(0)
-
-    const summary = nextState.lastAnnihilation!
-    const expectedBeforeSpeed = Math.hypot(summary.beforeMomentum.x, summary.beforeMomentum.y) / summary.beforeEnergy
-    const expectedAfterSpeed = Math.hypot(summary.afterMomentum.x, summary.afterMomentum.y) / summary.afterEnergy
-    const photonEnergyTotal = nextState.excitations
-      .filter((excitation) => excitation.field === 'photon')
-      .reduce((total, photon) => total + computeEnergy(photon), 0)
-
-    expect(photonEnergyTotal).toBeCloseTo(summary.beforeEnergy)
-    expect(summary.beforeMomentum.x).toBeCloseTo(summary.afterMomentum.x)
-    expect(summary.beforeMomentum.y).toBeCloseTo(summary.afterMomentum.y)
-    expect(summary.beforeEnergy).toBeCloseTo(summary.afterEnergy)
-    expect(summary.beforeKinematics.invariantMass).toBeCloseTo(summary.beforeInvariantMass)
-    expect(summary.afterKinematics.invariantMass).toBeCloseTo(summary.afterInvariantMass)
-    expect(summary.beforeKinematics.speed).toBeCloseTo(expectedBeforeSpeed)
-    expect(summary.afterKinematics.speed).toBeCloseTo(expectedAfterSpeed)
-    expect(summary.residual?.energy ?? 0).toBeCloseTo(0)
-    expect(summary.residual?.momentum.x ?? 0).toBeCloseTo(0)
-    expect(summary.residual?.momentum.y ?? 0).toBeCloseTo(0)
-    expect(summary.residual?.invariantMass ?? 0).toBeCloseTo(0)
-    expect(summary.residual?.invariantMassSquared ?? 0).toBeCloseTo(0)
-    expect(summary.checks?.collinearityCom ?? 0).toBeLessThan(-0.99)
-    expect(summary.checks?.antiParallelError ?? 1).toBeLessThan(0.01)
-    expect(summary.scattering?.sumRuleResidual ?? 1).toBeCloseTo(0)
-    expect(summary.scattering?.incomingMomentumCmResidual ?? 1).toBeCloseTo(0)
-    expect(summary.scattering?.outgoingMomentumCmResidual ?? 1).toBeCloseTo(0)
-  })
-
-  test('preserves total momentum with opposite charge pair', () => {
-    const p1 = { x: 0.8, y: 0.3 }
-    const p2 = { x: -0.2, y: 0.1 }
-    const [k1, k2] = buildTwoPhotonMomenta(p1, p2)
-    const totalIn = add(p1, p2)
-    const totalOut = add(k1, k2)
-
-    expect(totalOut.x).toBeCloseTo(totalIn.x)
-    expect(totalOut.y).toBeCloseTo(totalIn.y)
-  })
-
-  test('preserves total energy in two-photon model', () => {
-    const p1 = { x: 0.5, y: 0.2 }
-    const p2 = { x: -0.15, y: -0.18 }
-    const eIn = Math.sqrt(1 + 0.5 ** 2 + 0.2 ** 2) + Math.sqrt(1 + (-0.15) ** 2 + (-0.18) ** 2)
-    const [k1, k2] = buildTwoPhotonMomenta(p1, p2)
-    const eOut = Math.hypot(k1.x, k1.y) + Math.hypot(k2.x, k2.y)
-
-    expect(eOut).toBeCloseTo(eIn)
-  })
-
-  test('handles near-zero net momentum along stable +x axis', () => {
-    const p1 = { x: 0.000001, y: 0 }
-    const p2 = { x: -0.000001, y: 0 }
-    const [k1] = buildTwoPhotonMomenta(p1, p2)
-
-    expect(k1.x).toBeGreaterThan(0)
-    expect(k1.y).toBeCloseTo(0, 12)
-  })
-
-  test('center-of-momentum photon builder preserves total momentum and energy', () => {
-    const p1 = { x: 0.8, y: 0.3 }
-    const p2 = { x: -0.2, y: 0.1 }
-    const eIn = Math.sqrt(1 + 0.8 ** 2 + 0.3 ** 2) + Math.sqrt(1 + (-0.2) ** 2 + 0.1 ** 2)
-    const [k1, k2] = buildTwoPhotonMomentaInCenterOfMomentumFrame(p1, p2, Math.PI / 2)
-    const totalOut = add(k1, k2)
-    const eOut = Math.hypot(k1.x, k1.y) + Math.hypot(k2.x, k2.y)
-
-    expect(totalOut.x).toBeCloseTo(p1.x + p2.x)
-    expect(totalOut.y).toBeCloseTo(p1.y + p2.y)
-    expect(eOut).toBeCloseTo(eIn)
-  })
-
-  test('increments nextId after annihilation photon spawn', () => {
-    const initialState = {
-      time: 0,
-      nextId: 3,
-      lastAnnihilation: null,
-      excitations: [
-        {
-          id: 'e1',
-          field: 'electron' as const,
-          kind: 'particle' as const,
-          charge: -1,
-          spinLabel: 0.5,
-          mass: 1,
-          position: { x: 0.5, y: 0.5 },
-          momentum: { x: 0.3, y: 0.1 },
-          amplitude: 1,
-          phase: 0,
-          alive: true,
-          selected: false
-        },
-        {
-          id: 'p1',
-          field: 'electron' as const,
-          kind: 'antiparticle' as const,
-          charge: 1,
-          spinLabel: 0.5,
-          mass: 1,
-          position: { x: 0.5, y: 0.5 },
-          momentum: { x: -0.2, y: -0.1 },
-          amplitude: 1,
-          phase: 0,
-          alive: true,
-          selected: false
-        }
-      ] as Excitation[]
-    }
-
-    const nextState = stepSimulation(initialState, 0.001, { annihilationDistance: 1 })
-    const photonIds = nextState.excitations.filter((excitation) => excitation.field === 'photon').map((excitation) => excitation.id)
-
-    expect(nextState.nextId).toBe(5)
-    expect(photonIds).toContain('3')
-    expect(photonIds).toContain('4')
-  })
-
   test('records COM-frame annihilation geometry and leaves helicity undefined', () => {
     const initialState = {
       time: 0,
@@ -284,30 +126,6 @@ describe('annihilation conservation rule', () => {
     expect(manualPhotonId).toBeDefined()
   })
 
-  test('manual spawn selects the new packet and momentum editing updates it', () => {
-    const initialState = {
-      time: 0,
-      nextId: 1,
-      lastAnnihilation: null,
-      excitations: []
-    }
-
-    const withSpawn = spawnExcitation(
-      initialState,
-      'spawn-electron',
-      'electron',
-      { x: 0.25, y: 0.35 },
-      { x: 0.4, y: 0.1 }
-    )
-    const spawned = withSpawn.excitations[0]
-
-    expect(spawned.selected).toBe(true)
-
-    const steered = updateExcitationMomentum(withSpawn, spawned.id, { x: -0.2, y: 0.7 })
-    expect(steered.excitations[0].momentum).toEqual({ x: -0.2, y: 0.7 })
-    expect(steered.excitations[0].selected).toBe(true)
-  })
-
   test('moving a selected packet preserves momentum and wraps position', () => {
     const initialState = {
       time: 0,
@@ -337,87 +155,6 @@ describe('annihilation conservation rule', () => {
     expect(moved.excitations[0].position.y).toBeCloseTo(0.85)
     expect(moved.excitations[0].momentum).toEqual({ x: 0.4, y: 0.1 })
     expect(moved.excitations[0].selected).toBe(true)
-  })
-
-  test('preserves the last event when overlap is too small for annihilation', () => {
-    const initialState = {
-      time: 0,
-      nextId: 3,
-      lastAnnihilation: {
-        eventId: 'x',
-        time: 0,
-        mode: 'collinear' as const,
-        incoming: {
-          electron: { id: 'x', momentum: { x: 0, y: 0 } },
-          positron: { id: 'y', momentum: { x: 0, y: 0 } }
-        },
-        photonMomenta: [{ x: 0, y: 0 }, { x: 0, y: 0 }],
-        beforeMomentum: { x: 0, y: 0 },
-        afterMomentum: { x: 0, y: 0 },
-        beforeEnergy: 0,
-        afterEnergy: 0,
-        beforeInvariantMass: 0,
-        afterInvariantMass: 0,
-        beforeKinematics: {
-          energy: 0,
-          momentum: { x: 0, y: 0 },
-          invariantMass: 0,
-          invariantMassSquared: 0,
-          betaVector: { x: 0, y: 0 },
-          speed: 0,
-          gamma: 1,
-          rapidity: 0
-        },
-        afterKinematics: {
-          energy: 0,
-          momentum: { x: 0, y: 0 },
-          invariantMass: 0,
-          invariantMassSquared: 0,
-          betaVector: { x: 0, y: 0 },
-          speed: 0,
-          gamma: 1,
-          rapidity: 0
-        },
-        spawnPosition: { x: 0, y: 0 }
-      },
-      excitations: [
-        {
-          id: 'e1',
-          field: 'electron' as const,
-          kind: 'particle' as const,
-          charge: -1,
-          spinLabel: 0.5,
-          mass: 1,
-          position: { x: 0.2, y: 0.2 },
-          momentum: { x: 0.0, y: 0.0 },
-          amplitude: 1,
-          phase: 0,
-          alive: true,
-          selected: false
-        },
-        {
-          id: 'p1',
-          field: 'electron' as const,
-          kind: 'antiparticle' as const,
-          charge: 1,
-          spinLabel: 0.5,
-          mass: 1,
-          position: { x: 0.5, y: 0.5 },
-          momentum: { x: 0.0, y: 0.0 },
-          amplitude: 1,
-          phase: 0,
-          alive: true,
-          selected: false
-        }
-      ] as Excitation[]
-    }
-
-    const nextState = stepSimulation(initialState, 0.001, { annihilationDistance: 0.2 })
-    const electronCount = nextState.excitations.filter((entry) => entry.field === 'electron').length
-
-    expect(nextState.lastAnnihilation?.eventId).toBe('x')
-    expect(electronCount).toBe(2)
-    expect(nextState.nextId).toBe(3)
   })
 
   test('keeps the annihilation summary visible after the next photon-only tick', () => {

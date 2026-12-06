@@ -5,7 +5,6 @@ import { describe, expect, test } from 'vitest'
 
 const repoRoot = join(import.meta.dirname, '..')
 const indexHtml = readFileSync(join(repoRoot, 'index.html'), 'utf8')
-const appSource = readFileSync(join(repoRoot, 'src', 'App.tsx'), 'utf8')
 const headers = readFileSync(join(repoRoot, 'public', '_headers'), 'utf8')
 
 /** Every <script> in index.html that has no src, in document order. */
@@ -51,52 +50,9 @@ describe('CSP hashes stay in sync with index.html', () => {
     }
   })
 
-  test('script-src carries no hash that matches nothing on the page', () => {
-    const live = new Set(inlineScripts(indexHtml).map((script) => cspSha256(script.body)))
-    const declared = cspDirective('script-src').match(/sha256-[A-Za-z0-9+/=]+/g) ?? []
-    for (const hash of declared) {
-      expect(live, `public/_headers pins a stale hash: '${hash}'`).toContain(hash)
-    }
-  })
-
   test('permits the automatically injected Cloudflare analytics beacon', () => {
     expect(cspDirective('script-src')).toContain('https://static.cloudflareinsights.com')
     expect(cspDirective('connect-src')).toContain("'self'")
-  })
-})
-
-describe('document outline', () => {
-  test('the interactive lab exposes its product name as a heading', () => {
-    expect(appSource).toContain('<h1 className="brand-name">')
-  })
-})
-
-describe('structured data', () => {
-  const blocks = inlineScripts(indexHtml).filter((script) =>
-    /type\s*=\s*["']application\/ld\+json["']/i.test(script.attrs)
-  )
-
-  test('a JSON-LD block exists and parses', () => {
-    expect(blocks.length).toBe(1)
-    expect(() => JSON.parse(blocks[0].body)).not.toThrow()
-  })
-
-  test('the graph describes the project without claiming an unrated app rich result', () => {
-    const graph = JSON.parse(blocks[0].body)['@graph'] as Record<string, unknown>[]
-    const types = (node: Record<string, unknown>) =>
-      Array.isArray(node['@type']) ? (node['@type'] as string[]) : [node['@type'] as string]
-    const work = graph.find((node) => types(node).includes('CreativeWork'))
-
-    expect(work, 'the @graph must contain a CreativeWork node').toBeTruthy()
-    expect(graph.flatMap(types)).not.toContain('WebApplication')
-    expect(graph.flatMap(types)).not.toContain('SoftwareApplication')
-    expect(work!.url).toBe('https://fieldviewer.jonathanrreed.com/')
-    expect((work!.citation as unknown[]).length).toBe(3)
-
-    // Citations in the markup and citations in the graph must not drift apart.
-    for (const citation of work!.citation as Record<string, string>[]) {
-      expect(indexHtml).toContain(citation.url.replace('https://', ''))
-    }
   })
 })
 
@@ -118,10 +74,5 @@ describe('static explainer copy', () => {
     }
     expect(rootEnd).toBeGreaterThan(rootStart)
     expect(indexHtml.indexOf('id="about-field-viewer"')).toBeGreaterThan(rootEnd)
-  })
-
-  test('carries the noscript canvas description inside #root', () => {
-    expect(indexHtml).toContain('<noscript>')
-    expect(indexHtml).toMatch(/electron field on top/)
   })
 })

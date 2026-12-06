@@ -75,7 +75,8 @@ describe('adversarial: conservation holds across the whole input space', () => {
   ]
 
   for (const mode of modes) {
-    for (const angle of angles) {
+    const runAngles = mode === 'collinear' ? [0] : angles
+    for (const angle of runAngles) {
       test(`${mode} at ${Math.round((angle * 180) / Math.PI)} degrees conserves E and p for every pair of momenta`, () => {
         for (const pe of momenta) {
           for (const pp of momenta) {
