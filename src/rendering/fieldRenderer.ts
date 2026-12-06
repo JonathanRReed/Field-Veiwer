@@ -111,10 +111,6 @@ export const particleColor = (e: Excitation): string => {
   return e.charge < 0 ? PARTICLE_COLOR.electron : PARTICLE_COLOR.positron
 }
 
-// ---------------------------------------------------------------------------
-// Projection
-// ---------------------------------------------------------------------------
-
 const rowBackY = (slab: Slab): number => slab.top + slab.height * SLAB_TOP_INSET
 const rowFrontY = (slab: Slab): number => slab.top + slab.height * (1 - SLAB_BOTTOM_INSET)
 const rowY = (slab: Slab, sy: number): number => {
@@ -170,10 +166,6 @@ export const pickSlab = (py: number, layout: StageLayout): SlabKey | null => {
   if (py >= photon.top && py <= photon.top + photon.height) return 'photon'
   return null
 }
-
-// ---------------------------------------------------------------------------
-// Field height
-// ---------------------------------------------------------------------------
 
 interface Bump {
   px: number
@@ -318,10 +310,6 @@ const fillShimmerTable = (cols: number, rows: number, time: number): ShimmerTabl
 
 const heightAt = (sx: number, sy: number, slab: SlabKey, bumps: SlabBumps, time: number): number =>
   shimmerAt(sx, sy, time) + bumpHeight(sx, sy, slab, bumps[slab])
-
-// ---------------------------------------------------------------------------
-// Cached pieces
-// ---------------------------------------------------------------------------
 
 const GLOW_SPRITE_SIZE = 128
 const glowSprites = new Map<string, HTMLCanvasElement>()
@@ -480,10 +468,6 @@ const getStaticLayers = (layout: StageLayout, dpr: number): StaticLayers => {
   staticLayers = { key, backdrop, vignette }
   return staticLayers
 }
-
-// ---------------------------------------------------------------------------
-// Drawing
-// ---------------------------------------------------------------------------
 
 const drawMesh = (
   ctx: CanvasRenderingContext2D,
@@ -743,10 +727,6 @@ const drawTraces = (
     }
   }
 }
-
-// ---------------------------------------------------------------------------
-// Frame
-// ---------------------------------------------------------------------------
 
 export const renderStage = (input: RenderStageInput): void => {
   const { canvas, layout, excitations, time, selectedId, preview, shockwave, showTraces, traces, hoverPanel, projectedParticles } = input

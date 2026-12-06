@@ -141,10 +141,6 @@ export class GameLoop {
     this.stateListeners.delete(handler)
   }
 
-  // ---------------------------------------------------------------------------
-  // State and UI plumbing
-  // ---------------------------------------------------------------------------
-
   private emitRunning() {
     for (const handler of this.runningListeners) handler(this.running)
   }
@@ -205,10 +201,6 @@ export class GameLoop {
     this.shock = null
     this.shockDoneId = null
   }
-
-  // ---------------------------------------------------------------------------
-  // Frame loop
-  // ---------------------------------------------------------------------------
 
   private loop = (now: number) => {
     this.rafId = requestAnimationFrame(this.loop)
@@ -345,10 +337,6 @@ export class GameLoop {
     return { panel: 'photon', position: event.spawnPosition, age, duration: SHOCKWAVE_DURATION }
   }
 
-  // ---------------------------------------------------------------------------
-  // Controls
-  // ---------------------------------------------------------------------------
-
   isRunning(): boolean {
     return this.running
   }
@@ -431,10 +419,6 @@ export class GameLoop {
   deselectAll() {
     this.select(null)
   }
-
-  // ---------------------------------------------------------------------------
-  // Pointer events
-  // ---------------------------------------------------------------------------
 
   private resolvePointer(clientX: number, clientY: number) {
     if (!this.container || !this.layout) return null
