@@ -73,7 +73,7 @@ I want to set up my own collision.
 
 ### Physics checks that passed
 
-- Energy and momentum are conserved for every combination of seven momenta, both modes, and five angles from 0° to 180°.
+- Energy and momentum are conserved for every combination of seven momenta in both modes, across five angles from 0° to 180° in rest-frame mode. Collinear mode ignores the angle, so it is checked once.
 - Total energy and momentum of the whole state are unchanged over 6,000 steps with twelve random packets and several annihilations.
 - Two electrons, two positrons, and a photon crossing an electron never annihilate.
 - A positron meeting two electrons annihilates with exactly one.
