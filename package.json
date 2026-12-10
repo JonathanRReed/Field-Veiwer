@@ -12,7 +12,7 @@
     "vite",
     "canvas"
   ],
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.4.5",
   "engines": {
     "bun": ">=1.4.4",
     "node": ">=22.12.0"
